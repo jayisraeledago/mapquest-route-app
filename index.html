@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>MapQuest Route Finder</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: #f4f6f9;
+            text-align: center;
+            padding: 30px;
+        }
+
+        h2 {
+            color: #333;
+        }
+
+        input {
+            padding: 10px;
+            margin: 5px;
+            width: 250px;
+        }
+
+        button {
+            padding: 10px 20px;
+            background: #007bff;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #0056b3;
+        }
+
+        table {
+            margin: 20px auto;
+            border-collapse: collapse;
+            width: 70%;
+            background: white;
+        }
+
+        th,
+        td {
+            padding: 10px;
+            border: 1px solid #ccc;
+        }
+
+        th {
+            background: #007bff;
+            color: white;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h2>MapQuest Route Finder</h2>
+
+    <input type="text" id="from" placeholder="Enter starting location"><br>
+    <input type="text" id="to" placeholder="Enter destination"><br><br>
+
+    <button onclick="getRoute()">Get Route</button>
+
+    <h3>Results:</h3>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Input Start</th>
+                <th>Input Destination</th>
+                <th>API Start</th>
+                <th>API Destination</th>
+                <th>Distance (km)</th>
+                <th>Time (minutes)</th>
+                <th>Status Code</th>
+            </tr>
+        </thead>
+        <tbody id="result"></tbody>
+    </table>
+
+    <script>
+        function getRoute() {
+            const apiKey = "tT3oXXJFqSXc62ixcxj6bTWR0xwhtAXM";
+
+            const from = document.getElementById("from").value;
+            const to = document.getElementById("to").value;
+
+            if (!from || !to) {
+                alert("Please enter both locations!");
+                return;
+            }
+
+            fetch(`https://www.mapquestapi.com/directions/v2/route?key=${apiKey}&from=${from}&to=${to}`)
+                .then(response => response.json())
+                .then(data => {
+                    console.log("API RESPONSE:", data);
+
+                    if (data.info.statuscode !== 0) {
+                        const status = data.info.statuscode;
+                        const message = data.info.messages.join(", ");
+
+                        document.getElementById("result").innerHTML += `
+        <tr>
+            <td>${from}</td>
+            <td>${to}</td>
+            <td colspan="4">❌ ${message}</td>
+            <td>Error (${status})</td>
+        </tr>
+    `;
+                        return;
+                    }
+
+                    if (!data.route || !data.route.locations) {
+                        alert("Invalid API response");
+                        return;
+                    }
+
+                    const status = data.info.statuscode;
+                    const statusText = status === 0 ? "Success" : "Error";
+                    const fromFormatted = data.route.locations[0]?.adminArea5 || "N/A";
+                    const toFormatted = data.route.locations[1]?.adminArea5 || "N/A";
+
+                    const distance = (data.route.distance * 1.60934).toFixed(2);
+                    const time = (data.route.time / 60).toFixed(2);
+
+                    document.getElementById("result").innerHTML += `
+                <tr>
+                    <td>${from}</td>
+                    <td>${to}</td>
+                    <td>${fromFormatted}</td>
+                    <td>${toFormatted}</td>
+                    <td>${distance}</td>
+                    <td>${time}</td>
+                    <td>${statusText} (${status})</td>
+                </tr>
+            `;
+                })
+                .catch(error => {
+                    console.error(error);
+                    alert("Something went wrong!");
+                });
+        }
+    </script>
+
+</body>
+
+</html>
